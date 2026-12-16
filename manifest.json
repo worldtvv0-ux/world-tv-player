@@ -1,0 +1,12 @@
+{
+  "name": "World TV Player",
+  "short_name": "World TV",
+  "description": "Free open-source IPTV player for Xtream Codes and M3U playlists. Bring your own playlist.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#071633",
+  "theme_color": "#071633",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

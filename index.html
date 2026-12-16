@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071633">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="World TV">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<title>World TV Player — Free IPTV Player for Xtream Codes & M3U</title>
+<meta name="description" content="World TV Player is a free, open-source IPTV player for Xtream Codes and M3U playlists. Watch live TV on iPhone, Android, Firestick and Smart TV. Bring your own playlist.">
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Roboto,Arial,sans-serif;background:#071633;color:#fff}
+header{padding:16px 20px;background:#0a1f47;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+.logo{font-size:24px;font-weight:800}.logo span{color:#2f8bff}
+button{background:#0b6bff;color:#fff;border:0;border-radius:10px;padding:13px 20px;font-size:16px;font-weight:700;cursor:pointer}
+button:active{background:#0956cc}.ghost{background:transparent;border:1px solid #35507f;padding:9px 14px;font-size:14px}
+.wrap{max-width:760px;margin:0 auto;padding:20px}
+.card{background:#0d2450;border-radius:16px;padding:22px;margin-top:24px}
+label{display:block;margin:14px 0 6px;color:#b9cdf2;font-size:14px}
+input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #35507f;background:#081a3d;color:#fff;font-size:16px}
+#connect{width:100%;margin-top:20px}
+#msg{margin-top:14px;color:#ffb4b4;min-height:20px}
+video{width:100%;background:#000;border-radius:12px;aspect-ratio:16/9}
+#now{font-weight:700;margin:12px 2px;font-size:18px}
+.row{display:flex;gap:10px;margin:14px 0}.row select{flex:1}.row input{flex:1}
+.ch{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#0d2450;margin:8px 0;padding:13px 16px;font-weight:600}
+.ch img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:8px}
+.ch .noimg{width:44px;height:44px;border-radius:8px;background:#123064;display:flex;align-items:center;justify-content:center;color:#2f8bff;font-weight:800}
+small{color:#8fa8d4}.hidden{display:none}
+#installBanner{background:#0b6bff;border-radius:14px;padding:14px 16px;margin:16px 20px 0;display:flex;gap:12px;align-items:center;justify-content:space-between;font-size:15px;line-height:1.45}
+#installBanner button{background:rgba(255,255,255,.18);padding:8px 12px;font-size:14px;flex:none}
+</style></head><body>
+<header><div class="logo">World <span>TV</span></div><button id="logout" class="ghost hidden">Change account</button></header>
+
+<div id="installBanner" class="hidden"><span>Install World TV on your iPhone: tap <b>Share</b> then <b>Add to Home Screen</b>.</span><button id="bannerClose" aria-label="Dismiss">✕</button></div>
+<div class="wrap" id="loginView">
+ <div class="card">
+  <h2 style="margin:0">Sign in to your subscription</h2>
+  <p><small>Enter the details from your provider. They stay on this device only.</small></p>
+  <label>Server URL</label><input id="server" placeholder="http://example.com:8080" autocomplete="off">
+  <label>Username</label><input id="user" autocomplete="off">
+  <label>Password</label><input id="pass" type="password">
+  <button id="connect">Connect</button>
+  <div id="msg"></div>
+ </div>
+</div>
+
+<div class="wrap hidden" id="appView">
+ <video id="player" controls playsinline></video>
+ <div id="now">Choose a channel below</div>
+ <div class="row"><select id="cats"></select></div>
+ <div class="row"><input id="search" placeholder="Search channels..."></div>
+ <div id="list"></div>
+ <p><small id="status"></small></p>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let cfg=null,streams=[],hls=null;
+function base(){return cfg.server.replace(/\/+$/,'')}
+// Optional: set your own HTTPS proxy base if your panel is http-only (see README).
+const PROXY_BASE='';
+function proxify(u){return (PROXY_BASE&&/^http:\/\//i.test(cfg.server))?PROXY_BASE+encodeURIComponent(u):u}
+function api(action,extra){
+ let u=base()+'/player_api.php?username='+encodeURIComponent(cfg.user)+'&password='+encodeURIComponent(cfg.pass);
+ if(action)u+='&action='+action; if(extra)u+=extra;
+ return fetch(proxify(u)).then(r=>{if(!r.ok)throw new Error('Server error '+r.status);return r.json()});
+}
+function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('logout').classList.remove('hidden')}
+function showLogin(){$('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('logout').classList.add('hidden')}
+async function connect(){
+ cfg={server:$('server').value.trim(),user:$('user').value.trim(),pass:$('pass').value};
+ if(!cfg.server||!cfg.user||!cfg.pass){$('msg').textContent='Please fill in all three fields.';return}
+ if(!/^https?:\/\//i.test(cfg.server))cfg.server='http://'+cfg.server;
+ $('msg').style.color='#b9cdf2';$('msg').textContent='Connecting...';
+ try{
+  const info=await api('');
+  if(!info||!info.user_info||info.user_info.auth===0)throw new Error('Login refused. Check username and password.');
+  localStorage.setItem('wtv_cfg',JSON.stringify(cfg));
+  showApp();await loadCats();
+ }catch(e){$('msg').style.color='#ffb4b4';$('msg').textContent='Could not connect. Check the server URL and your connection. ('+e.message+')'}
+}
+async function loadCats(){
+ $('status').textContent='Loading categories...';
+ const cats=await api('get_live_categories');
+ $('cats').innerHTML='<option value="">All channels</option>'+cats.map(c=>'<option value="'+c.category_id+'">'+esc(c.category_name)+'</option>').join('');
+ await loadStreams('');
+}
+async function loadStreams(cat){
+ $('status').textContent='Loading channels...';$('list').innerHTML='';
+ streams=await api('get_live_streams',cat?'&category_id='+encodeURIComponent(cat):'');
+ $('status').textContent=streams.length+' channels';
+ render('');
+}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(q){
+ q=q.toLowerCase();
+ const items=streams.filter(s=>!q||String(s.name).toLowerCase().includes(q)).slice(0,400);
+ $('list').innerHTML=items.map(s=>{
+  const img=s.stream_icon?'<img loading="lazy" src="'+esc(s.stream_icon)+'" onerror="this.outerHTML=\'<div class=noimg>TV</div>\'">':'<div class="noimg">TV</div>';
+  return '<button class="ch" data-id="'+s.stream_id+'" data-name="'+esc(s.name)+'">'+img+'<span>'+esc(s.name)+'</span></button>';
+ }).join('')||'<p><small>No channels found.</small></p>';
+ document.querySelectorAll('.ch').forEach(b=>b.onclick=()=>play(b.dataset.id,b.dataset.name));
+}
+function play(id,name){
+ const url=proxify(base()+'/live/'+encodeURIComponent(cfg.user)+'/'+encodeURIComponent(cfg.pass)+'/'+id+'.m3u8');
+ const v=$('player');$('now').textContent=name;
+ if(hls){hls.destroy();hls=null}
+ if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=url;v.play().catch(()=>{})}
+ else if(window.Hls&&Hls.isSupported()){hls=new Hls();hls.loadSource(url);hls.attachMedia(v);
+  hls.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(()=>{}));
+  hls.on(Hls.Events.ERROR,(e,d)=>{if(d.fatal)$('status').textContent='Stream error. Try another channel.'});
+ }else{v.src=url;v.play().catch(()=>{})}
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+$('connect').onclick=connect;
+$('cats').onchange=e=>loadStreams(e.target.value).catch(()=>$('status').textContent='Could not load channels.');
+$('search').oninput=e=>render(e.target.value);
+$('logout').onclick=()=>{localStorage.removeItem('wtv_cfg');cfg=null;if(hls)hls.destroy();$('player').pause();showLogin()};
+(function(){var isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);var standalone=window.navigator.standalone||window.matchMedia('(display-mode: standalone)').matches;
+ if(isIOS&&!standalone&&!localStorage.getItem('wtv_banner_dismissed'))$('installBanner').classList.remove('hidden');
+ $('bannerClose').onclick=function(){$('installBanner').classList.add('hidden');localStorage.setItem('wtv_banner_dismissed','1')};})();
+try{const saved=JSON.parse(localStorage.getItem('wtv_cfg')||'null');
+ if(saved){$('server').value=saved.server;$('user').value=saved.user;$('pass').value=saved.pass;connect()}
+}catch(e){}
+</script></body></html>
