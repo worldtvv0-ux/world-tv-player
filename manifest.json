@@ -1,12 +1,1 @@
-{
-  "name": "World TV Player",
-  "short_name": "World TV",
-  "description": "Free open-source IPTV player for Xtream Codes and M3U playlists. Bring your own playlist.",
-  "start_url": ".",
-  "display": "standalone",
-  "background_color": "#071633",
-  "theme_color": "#071633",
-  "icons": [
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
-}
+{"background_color":"#071633","categories":["entertainment","video"],"description":"Free open-source IPTV player for Xtream Codes and M3U playlists. Bring your own playlist.","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"icon-192.png","type":"image/png"},{"purpose":"any","sizes":"512x512","src":"icon-512.png","type":"image/png"},{"purpose":"maskable","sizes":"512x512","src":"icon-512.png","type":"image/png"}],"id":"/world-tv-player/","name":"World TV Player","scope":".","screenshots":[{"form_factor":"wide","label":"Connect your Xtream Codes playlist","sizes":"1366x768","src":"screenshots/screenshot-1-login.png","type":"image/png"},{"form_factor":"wide","label":"Live TV channel categories","sizes":"1366x768","src":"screenshots/screenshot-2-channels.png","type":"image/png"},{"form_factor":"wide","label":"Watch live TV in HD","sizes":"1366x768","src":"screenshots/screenshot-3-player.png","type":"image/png"}],"short_name":"World TV","start_url":".","theme_color":"#071633"}
