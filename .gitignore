@@ -1,0 +1,40 @@
+# Secrets — never commit
+*.keystore
+*.jks
+.env
+.env.*
+credentials*
+*secret*
+
+# Build output
+android/build/
+*.apk
+*.aab
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Local tooling
+node_modules/
+__pycache__/
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
