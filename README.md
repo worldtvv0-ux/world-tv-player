@@ -26,8 +26,8 @@
 
 ## Screenshots
 
-<!-- TODO: add screenshots of the login screen, channel list and player here, e.g. screenshots/login.png -->
-_Screenshots coming soon — contributions welcome._
+![Login](screenshot-1-login.png) ![Channels](screenshot-2-channels.png) ![Player](screenshot-3-player.png)
+
 
 ## Install
 
